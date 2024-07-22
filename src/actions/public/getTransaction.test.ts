@@ -1,8 +1,8 @@
 import { assertType, describe, expect, test } from 'vitest'
 
-import { accounts, forkBlockNumber } from '~test/src/constants.js'
-import { publicClient, testClient, walletClient } from '~test/src/utils.js'
-import { celo, goerli } from '../../chains/index.js'
+import { accounts } from '~test/src/constants.js'
+import { anvilMainnet } from '../../../test/src/anvil.js'
+import { celo, holesky } from '../../chains/index.js'
 import { createPublicClient } from '../../clients/createPublicClient.js'
 import { http } from '../../clients/transports/http.js'
 import { createClient } from '../../index.js'
@@ -15,11 +15,13 @@ import { sendTransaction } from '../wallet/sendTransaction.js'
 import { getBlock } from './getBlock.js'
 import { getTransaction } from './getTransaction.js'
 
+const client = anvilMainnet.getClient()
+
 const sourceAccount = accounts[0]
 const targetAccount = accounts[1]
 
 test('gets transaction', async () => {
-  const transaction = await getTransaction(publicClient, {
+  const transaction = await getTransaction(client, {
     blockNumber: 15131999n,
     index: 69,
   })
@@ -52,7 +54,7 @@ test('gets transaction', async () => {
 })
 
 test('gets transaction (legacy)', async () => {
-  const transaction = await getTransaction(publicClient, {
+  const transaction = await getTransaction(client, {
     blockNumber: 15131999n,
     index: 0,
   })
@@ -80,14 +82,14 @@ test('gets transaction (legacy)', async () => {
 })
 
 test('gets transaction (eip2930)', async () => {
-  const block = await getBlock(publicClient)
+  const block = await getBlock(client)
 
-  await setBalance(testClient, {
+  await setBalance(client, {
     address: targetAccount.address,
     value: targetAccount.balance,
   })
 
-  const hash = await sendTransaction(walletClient, {
+  const hash = await sendTransaction(client, {
     accessList: [{ address: targetAccount.address, storageKeys: [] }],
     account: sourceAccount.address,
     to: targetAccount.address,
@@ -95,16 +97,13 @@ test('gets transaction (eip2930)', async () => {
     gasPrice: BigInt((block.baseFeePerGas ?? 0n) * 2n),
   })
 
-  const transaction = await getTransaction(publicClient, {
+  const transaction = await getTransaction(client, {
     hash,
   })
   expect(Object.keys(transaction)).toMatchInlineSnapshot(`
     [
       "hash",
       "nonce",
-      "blockHash",
-      "blockNumber",
-      "transactionIndex",
       "from",
       "to",
       "value",
@@ -118,6 +117,9 @@ test('gets transaction (eip2930)', async () => {
       "chainId",
       "accessList",
       "type",
+      "blockHash",
+      "blockNumber",
+      "transactionIndex",
       "typeHex",
     ]
   `)
@@ -134,40 +136,40 @@ test('gets transaction (eip2930)', async () => {
 
 test('gets transaction (eip4844)', async () => {
   const client = createClient({
-    chain: goerli,
+    chain: holesky,
     transport: http(),
   })
   const transaction = await getTransaction(client, {
-    hash: '0xddd4cf20353111cff8f35a4428ed6ee4242b74bb6458b4c19239487e6dc8a920',
+    hash: '0x2ad52593fd11478bc0771a48361250220e93123a772e9f316ad8e87d05abe33a',
   })
   expect(transaction).toMatchInlineSnapshot(`
     {
       "accessList": [],
       "blobVersionedHashes": [
-        "0x010657f37554c781402a22917dee2f75def7ab966d7b770905398eba3c444014",
-        "0x01888622651ffb322d2946e1261be7cab044dbb3507702458013eb14d54c09f3",
+        "0x012580b7683c14cc7540be305587b0eec4e7ec739094213ca080e2526c9237c4",
+        "0x01243c18a024c835cce144b3b6b0eb878b7820c7c7b7d9feff80080d76519c45",
       ],
-      "blockHash": "0xc4b5043ad53dd7f6f742a720dfccb331e6066d2f99e9f6e0141bcd1455f0b00f",
-      "blockNumber": 10458925n,
-      "chainId": 5,
-      "from": "0x4f56ffc63c28b72f79b02e91f11a4707bac4043c",
+      "blockHash": "0xea4b9a0d4ddeb927ddca9d1ebbb8b0e623ffc7a8b1b62990ba2d1c4aac1f23b6",
+      "blockNumber": 1117041n,
+      "chainId": 17000,
+      "from": "0xcb98643b8786950f0461f3b0edf99d88f274574d",
       "gas": 21000n,
-      "gasPrice": 2000045414n,
-      "hash": "0xddd4cf20353111cff8f35a4428ed6ee4242b74bb6458b4c19239487e6dc8a920",
+      "gasPrice": 1262418454n,
+      "hash": "0x2ad52593fd11478bc0771a48361250220e93123a772e9f316ad8e87d05abe33a",
       "input": "0x",
-      "maxFeePerBlobGas": 20000000000n,
-      "maxFeePerGas": 200000000000n,
-      "maxPriorityFeePerGas": 2000000000n,
-      "nonce": 10228,
-      "r": "0xb2de3b227986e1ffbe97e6e7c747d01c818e7972a6d16969454cfcd805e45d94",
-      "s": "0xf6297d7c951e0bd9cbb2a4d8d6d71f05e07eba4819c0f2b8fe7aa0b711044f",
-      "to": "0x8fd478e878ab94c5aa3f724adf68300db2ebd9f2",
-      "transactionIndex": 4,
+      "maxFeePerBlobGas": 30000000000n,
+      "maxFeePerGas": 1594475499n,
+      "maxPriorityFeePerGas": 369627615n,
+      "nonce": 8,
+      "r": "0xbab20bc88be122f86584c3150fd351018ba15e0346d2e62ced9851c02a0caaa2",
+      "s": "0x6da45371fa04d5a8759ed24f462642fc187a1f1062589f30f0c1bb57f60338f6",
+      "to": "0x0000000000000000000000000000000000000000",
+      "transactionIndex": 57,
       "type": "eip4844",
       "typeHex": "0x3",
-      "v": 0n,
+      "v": 1n,
       "value": 0n,
-      "yParity": 0,
+      "yParity": 1,
     }
   `)
 })
@@ -212,7 +214,7 @@ test('chain w/ custom block type', async () => {
 
 describe('args: hash', () => {
   test('gets transaction by hash', async () => {
-    const transaction = await getTransaction(publicClient, {
+    const transaction = await getTransaction(client, {
       hash: '0x886df53066105ebe390f3efcb4a523d7178597da84dfaa1bbc524e2b20b5650c',
     })
     expect(transaction).toMatchInlineSnapshot(`
@@ -244,7 +246,7 @@ describe('args: hash', () => {
 
   test('throws if transaction not found', async () => {
     // await expect(
-    //   getTransaction(publicClient, {
+    //   getTransaction(client, {
     //     hash: '0x4ca7ee652d57678f26e887c149ab0735f41de37bcad58c9f6d3ed5824f15b74d',
     //   }),
     // ).rejects.toThrowError(
@@ -252,7 +254,7 @@ describe('args: hash', () => {
     // )
     // TODO: file foundry issue
     await expect(
-      getTransaction(publicClient, {
+      getTransaction(client, {
         hash: '0x4ca7ee652d57678f26e887c149ab0735f41de37bcad58c9f6d3ed5824f15b74d',
       }),
     ).rejects.toThrowErrorMatchingInlineSnapshot(`
@@ -261,7 +263,7 @@ describe('args: hash', () => {
       URL: http://localhost
       Request body: {"method":"eth_getTransactionByHash","params":["0x4ca7ee652d57678f26e887c149ab0735f41de37bcad58c9f6d3ed5824f15b74d"]}
 
-      Details: Fork Error: DeserError { err: Error("invalid type: null, expected struct Transaction", line: 1, column: 4), text: "null" }
+      Details: Fork Error: DeserError { err: Error("invalid type: null, expected struct WithOtherFieldsHelper", line: 1, column: 4), text: "null" }
       Version: viem@1.0.2]
     `)
   })
@@ -269,7 +271,7 @@ describe('args: hash', () => {
 
 describe('args: blockHash', () => {
   test('blockHash: gets transaction by block hash & index', async () => {
-    const transaction = await getTransaction(publicClient, {
+    const transaction = await getTransaction(client, {
       blockHash:
         '0x89644bbd5c8d682a2e9611170e6c1f02573d866d286f006cbf517eec7254ec2d',
       index: 5,
@@ -298,13 +300,13 @@ describe('args: blockHash', () => {
   }, 10000)
 
   test('blockHash: throws if transaction not found', async () => {
-    const { hash: blockHash } = await getBlock(publicClient, {
-      blockNumber: forkBlockNumber - 69n,
+    const { hash: blockHash } = await getBlock(client, {
+      blockNumber: anvilMainnet.forkBlockNumber - 69n,
     })
     if (!blockHash) throw new Error('no block hash found')
 
     await expect(
-      getTransaction(publicClient, {
+      getTransaction(client, {
         blockHash,
         index: 420,
       }),
@@ -314,7 +316,7 @@ describe('args: blockHash', () => {
 
 describe('args: blockNumber', () => {
   test('gets transaction by block number & index', async () => {
-    const transaction = await getTransaction(publicClient, {
+    const transaction = await getTransaction(client, {
       blockNumber: 15131999n,
       index: 5,
     })
@@ -343,7 +345,7 @@ describe('args: blockNumber', () => {
 
   test('throws if transaction not found', async () => {
     await expect(
-      getTransaction(publicClient, {
+      getTransaction(client, {
         blockNumber: 15131999n,
         index: 420,
       }),
@@ -355,16 +357,16 @@ describe('args: blockNumber', () => {
 
 describe('args: blockTag', () => {
   test('gets transaction by block tag & index', async () => {
-    await sendTransaction(walletClient, {
+    await sendTransaction(client, {
       account: sourceAccount.address,
       to: targetAccount.address,
       value: parseEther('1'),
     })
 
-    await mine(testClient, { blocks: 1 })
+    await mine(client, { blocks: 1 })
     await wait(200)
 
-    const transaction = await getTransaction(publicClient, {
+    const transaction = await getTransaction(client, {
       blockTag: 'latest',
       index: 0,
     })

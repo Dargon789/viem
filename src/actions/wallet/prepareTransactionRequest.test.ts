@@ -1,12 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 
 import { accounts } from '~test/src/constants.js'
-import {
-  anvilChain,
-  publicClient,
-  testClient,
-  walletClient,
-} from '~test/src/utils.js'
+import { kzg } from '~test/src/kzg.js'
 import { privateKeyToAccount } from '../../accounts/privateKeyToAccount.js'
 import * as getBlock from '../../actions/public/getBlock.js'
 import { mine } from '../../actions/test/mine.js'
@@ -15,38 +10,41 @@ import { setNextBlockBaseFeePerGas } from '../../actions/test/setNextBlockBaseFe
 import { parseEther } from '../../utils/unit/parseEther.js'
 import { parseGwei } from '../../utils/unit/parseGwei.js'
 
-import { http, createWalletClient } from '../../index.js'
+import { anvilMainnet } from '../../../test/src/anvil.js'
+import { http, createClient, toBlobs } from '../../index.js'
 import { prepareTransactionRequest } from './prepareTransactionRequest.js'
+
+const client = anvilMainnet.getClient()
 
 const sourceAccount = accounts[0]
 const targetAccount = accounts[1]
 
 async function setup() {
-  await setBalance(testClient, {
+  await setBalance(client, {
     address: sourceAccount.address,
     value: sourceAccount.balance,
   })
-  await setBalance(testClient, {
+  await setBalance(client, {
     address: targetAccount.address,
     value: targetAccount.balance,
   })
-  await setNextBlockBaseFeePerGas(testClient, {
+  await setNextBlockBaseFeePerGas(client, {
     baseFeePerGas: parseGwei('10'),
   })
-  await mine(testClient, { blocks: 1 })
+  await mine(client, { blocks: 1 })
 }
 
 describe('prepareTransactionRequest', () => {
   test('default', async () => {
     await setup()
 
-    const block = await getBlock.getBlock(publicClient)
+    const block = await getBlock.getBlock(client)
     const {
       maxFeePerGas,
       maxPriorityFeePerGas,
       nonce: _nonce,
       ...rest
-    } = await prepareTransactionRequest(walletClient, {
+    } = await prepareTransactionRequest(client, {
       to: targetAccount.address,
       value: parseEther('1'),
     })
@@ -55,6 +53,7 @@ describe('prepareTransactionRequest', () => {
     )
     expect(rest).toMatchInlineSnapshot(`
       {
+        "chainId": 1,
         "gas": 21000n,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "type": "eip1559",
@@ -71,7 +70,7 @@ describe('prepareTransactionRequest', () => {
     } as any)
 
     const { nonce: _nonce, ...request } = await prepareTransactionRequest(
-      walletClient,
+      client,
       {
         account: privateKeyToAccount(sourceAccount.privateKey),
         to: targetAccount.address,
@@ -82,6 +81,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -89,6 +89,7 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
         "gasPrice": 11700000000n,
@@ -106,7 +107,7 @@ describe('prepareTransactionRequest', () => {
       maxFeePerGas: _maxFeePerGas,
       nonce: _nonce,
       ...rest
-    } = await prepareTransactionRequest(walletClient, {
+    } = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       to: targetAccount.address,
       value: parseEther('1'),
@@ -115,6 +116,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -122,9 +124,10 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
-        "maxPriorityFeePerGas": 18500000000n,
+        "maxPriorityFeePerGas": 1000000000n,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "type": "eip1559",
         "value": 1000000000000000000n,
@@ -139,7 +142,7 @@ describe('prepareTransactionRequest', () => {
       maxFeePerGas: _maxFeePerGas,
       nonce: _nonce,
       ...rest
-    } = await prepareTransactionRequest(walletClient, {
+    } = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       to: targetAccount.address,
       value: parseEther('1'),
@@ -148,6 +151,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -155,9 +159,46 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
-        "maxPriorityFeePerGas": 18500000000n,
+        "maxPriorityFeePerGas": 1000000000n,
+        "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "type": "eip1559",
+        "value": 1000000000000000000n,
+      }
+    `)
+  })
+
+  test('args: chainId', async () => {
+    await setup()
+
+    const {
+      maxFeePerGas: _maxFeePerGas,
+      nonce: _nonce,
+      ...rest
+    } = await prepareTransactionRequest(client, {
+      account: privateKeyToAccount(sourceAccount.privateKey),
+      chainId: 69,
+      to: targetAccount.address,
+      value: parseEther('1'),
+    })
+    expect(rest).toMatchInlineSnapshot(`
+      {
+        "account": {
+          "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
+          "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
+          "signMessage": [Function],
+          "signTransaction": [Function],
+          "signTypedData": [Function],
+          "source": "privateKey",
+          "type": "local",
+        },
+        "chainId": 69,
+        "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "gas": 21000n,
+        "maxPriorityFeePerGas": 1000000000n,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "type": "eip1559",
         "value": 1000000000000000000n,
@@ -169,7 +210,7 @@ describe('prepareTransactionRequest', () => {
     await setup()
 
     const { maxFeePerGas: _maxFeePerGas, ...rest } =
-      await prepareTransactionRequest(walletClient, {
+      await prepareTransactionRequest(client, {
         account: privateKeyToAccount(sourceAccount.privateKey),
         to: targetAccount.address,
         nonce: 5,
@@ -179,6 +220,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -186,9 +228,10 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
-        "maxPriorityFeePerGas": 18500000000n,
+        "maxPriorityFeePerGas": 1000000000n,
         "nonce": 5,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "type": "eip1559",
@@ -203,7 +246,7 @@ describe('prepareTransactionRequest', () => {
     vi.spyOn(getBlock, 'getBlock').mockResolvedValueOnce({} as any)
 
     const { nonce: _nonce, ...request } = await prepareTransactionRequest(
-      walletClient,
+      client,
       {
         account: privateKeyToAccount(sourceAccount.privateKey),
         to: targetAccount.address,
@@ -215,6 +258,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -222,6 +266,7 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
         "gasPrice": 10000000000n,
@@ -236,7 +281,7 @@ describe('prepareTransactionRequest', () => {
     await setup()
 
     const { nonce: _nonce, ...request } = await prepareTransactionRequest(
-      walletClient,
+      client,
       {
         account: privateKeyToAccount(sourceAccount.privateKey),
         to: targetAccount.address,
@@ -248,6 +293,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -255,6 +301,7 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
         "gasPrice": 10000000000n,
@@ -268,19 +315,17 @@ describe('prepareTransactionRequest', () => {
   test('args: maxFeePerGas', async () => {
     await setup()
 
-    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(
-      walletClient,
-      {
-        account: privateKeyToAccount(sourceAccount.privateKey),
-        to: targetAccount.address,
-        maxFeePerGas: parseGwei('100'),
-        value: parseEther('1'),
-      },
-    )
+    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(client, {
+      account: privateKeyToAccount(sourceAccount.privateKey),
+      to: targetAccount.address,
+      maxFeePerGas: parseGwei('100'),
+      value: parseEther('1'),
+    })
     expect(rest).toMatchInlineSnapshot(`
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -288,10 +333,11 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
         "maxFeePerGas": 100000000000n,
-        "maxPriorityFeePerGas": 18500000000n,
+        "maxPriorityFeePerGas": 1000000000n,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "type": "eip1559",
         "value": 1000000000000000000n,
@@ -303,14 +349,14 @@ describe('prepareTransactionRequest', () => {
     await setup()
 
     await expect(() =>
-      prepareTransactionRequest(walletClient, {
+      prepareTransactionRequest(client, {
         account: privateKeyToAccount(sourceAccount.privateKey),
         to: targetAccount.address,
-        maxFeePerGas: parseGwei('1'),
+        maxFeePerGas: parseGwei('0.1'),
         value: parseEther('1'),
       }),
     ).rejects.toThrowErrorMatchingInlineSnapshot(`
-      [MaxFeePerGasTooLowError: \`maxFeePerGas\` cannot be less than the \`maxPriorityFeePerGas\` (18.5 gwei).
+      [MaxFeePerGasTooLowError: \`maxFeePerGas\` cannot be less than the \`maxPriorityFeePerGas\` (1 gwei).
 
       Version: viem@1.0.2]
     `)
@@ -324,7 +370,7 @@ describe('prepareTransactionRequest', () => {
     } as any)
 
     await expect(() =>
-      prepareTransactionRequest(walletClient, {
+      prepareTransactionRequest(client, {
         account: privateKeyToAccount(sourceAccount.privateKey),
         to: targetAccount.address,
         maxFeePerGas: parseGwei('10'),
@@ -340,19 +386,17 @@ describe('prepareTransactionRequest', () => {
   test('args: maxPriorityFeePerGas', async () => {
     await setup()
 
-    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(
-      walletClient,
-      {
-        account: privateKeyToAccount(sourceAccount.privateKey),
-        to: targetAccount.address,
-        maxPriorityFeePerGas: parseGwei('5'),
-        value: parseEther('1'),
-      },
-    )
+    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(client, {
+      account: privateKeyToAccount(sourceAccount.privateKey),
+      to: targetAccount.address,
+      maxPriorityFeePerGas: parseGwei('5'),
+      value: parseEther('1'),
+    })
     expect(rest).toMatchInlineSnapshot(`
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -360,6 +404,7 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
         "maxFeePerGas": 17000000000n,
@@ -374,19 +419,17 @@ describe('prepareTransactionRequest', () => {
   test('args: maxPriorityFeePerGas === 0', async () => {
     await setup()
 
-    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(
-      walletClient,
-      {
-        account: privateKeyToAccount(sourceAccount.privateKey),
-        to: targetAccount.address,
-        maxPriorityFeePerGas: 0n,
-        value: parseEther('1'),
-      },
-    )
+    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(client, {
+      account: privateKeyToAccount(sourceAccount.privateKey),
+      to: targetAccount.address,
+      maxPriorityFeePerGas: 0n,
+      value: parseEther('1'),
+    })
     expect(rest).toMatchInlineSnapshot(`
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -394,6 +437,7 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
         "maxFeePerGas": 12000000000n,
@@ -413,7 +457,7 @@ describe('prepareTransactionRequest', () => {
     } as any)
 
     await expect(() =>
-      prepareTransactionRequest(walletClient, {
+      prepareTransactionRequest(client, {
         account: privateKeyToAccount(sourceAccount.privateKey),
         to: targetAccount.address,
         maxFeePerGas: parseGwei('5'),
@@ -429,20 +473,18 @@ describe('prepareTransactionRequest', () => {
   test('args: maxFeePerGas + maxPriorityFeePerGas', async () => {
     await setup()
 
-    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(
-      walletClient,
-      {
-        account: privateKeyToAccount(sourceAccount.privateKey),
-        to: targetAccount.address,
-        maxFeePerGas: parseGwei('10'),
-        maxPriorityFeePerGas: parseGwei('5'),
-        value: parseEther('1'),
-      },
-    )
+    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(client, {
+      account: privateKeyToAccount(sourceAccount.privateKey),
+      to: targetAccount.address,
+      maxFeePerGas: parseGwei('10'),
+      maxPriorityFeePerGas: parseGwei('5'),
+      value: parseEther('1'),
+    })
     expect(rest).toMatchInlineSnapshot(`
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -450,6 +492,7 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
         "maxFeePerGas": 10000000000n,
@@ -466,7 +509,7 @@ describe('prepareTransactionRequest', () => {
 
     await expect(() =>
       // @ts-expect-error
-      prepareTransactionRequest(walletClient, {
+      prepareTransactionRequest(client, {
         account: privateKeyToAccount(sourceAccount.privateKey),
         to: targetAccount.address,
         gasPrice: parseGwei('10'),
@@ -483,7 +526,7 @@ describe('prepareTransactionRequest', () => {
 
     await expect(() =>
       // @ts-expect-error
-      prepareTransactionRequest(walletClient, {
+      prepareTransactionRequest(client, {
         account: privateKeyToAccount(sourceAccount.privateKey),
         to: targetAccount.address,
         gasPrice: parseGwei('10'),
@@ -501,19 +544,17 @@ describe('prepareTransactionRequest', () => {
   test('args: type', async () => {
     await setup()
 
-    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(
-      walletClient,
-      {
-        account: privateKeyToAccount(sourceAccount.privateKey),
-        to: targetAccount.address,
-        type: 'eip1559',
-        value: parseEther('1'),
-      },
-    )
+    const { nonce: _nonce, ...rest } = await prepareTransactionRequest(client, {
+      account: privateKeyToAccount(sourceAccount.privateKey),
+      to: targetAccount.address,
+      type: 'eip1559',
+      value: parseEther('1'),
+    })
     expect(rest).toMatchInlineSnapshot(`
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -521,12 +562,60 @@ describe('prepareTransactionRequest', () => {
           "source": "privateKey",
           "type": "local",
         },
+        "chainId": 1,
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
-        "maxFeePerGas": 30500000000n,
-        "maxPriorityFeePerGas": 18500000000n,
+        "maxFeePerGas": 13000000000n,
+        "maxPriorityFeePerGas": 1000000000n,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "type": "eip1559",
+        "value": 1000000000000000000n,
+      }
+    `)
+  })
+
+  test('args: blobs', async () => {
+    await setup()
+
+    const {
+      blobs: _blobs,
+      nonce: _nonce,
+      ...rest
+    } = await prepareTransactionRequest(client, {
+      account: privateKeyToAccount(sourceAccount.privateKey),
+      blobs: toBlobs({ data: '0x1234' }),
+      kzg,
+      maxFeePerBlobGas: parseGwei('20'),
+      to: targetAccount.address,
+      value: parseEther('1'),
+    })
+    expect(rest).toMatchInlineSnapshot(`
+      {
+        "account": {
+          "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
+          "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
+          "signMessage": [Function],
+          "signTransaction": [Function],
+          "signTypedData": [Function],
+          "source": "privateKey",
+          "type": "local",
+        },
+        "blobVersionedHashes": [
+          "0x01d34d7bd213433308d1f63023dc70fd585064cd108ee69be0637a09f4028ea3",
+        ],
+        "chainId": 1,
+        "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "gas": 21000n,
+        "kzg": {
+          "blobToKzgCommitment": [Function],
+          "computeBlobKzgProof": [Function],
+        },
+        "maxFeePerBlobGas": 20000000000n,
+        "maxFeePerGas": 13000000000n,
+        "maxPriorityFeePerGas": 1000000000n,
+        "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "type": "eip4844",
         "value": 1000000000000000000n,
       }
     `)
@@ -535,7 +624,7 @@ describe('prepareTransactionRequest', () => {
   test('args: parameters', async () => {
     await setup()
 
-    const result = await prepareTransactionRequest(walletClient, {
+    const result = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       parameters: ['gas'],
       to: targetAccount.address,
@@ -545,6 +634,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -559,7 +649,7 @@ describe('prepareTransactionRequest', () => {
       }
     `)
 
-    const result2 = await prepareTransactionRequest(walletClient, {
+    const result2 = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       parameters: ['gas', 'fees'],
       to: targetAccount.address,
@@ -569,6 +659,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -578,15 +669,15 @@ describe('prepareTransactionRequest', () => {
         },
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
-        "maxFeePerGas": 30500000000n,
-        "maxPriorityFeePerGas": 18500000000n,
+        "maxFeePerGas": 13000000000n,
+        "maxPriorityFeePerGas": 1000000000n,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "type": "eip1559",
         "value": 1000000000000000000n,
       }
     `)
 
-    const result3 = await prepareTransactionRequest(walletClient, {
+    const result3 = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       parameters: ['gas', 'fees', 'nonce'],
       to: targetAccount.address,
@@ -596,6 +687,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -605,8 +697,8 @@ describe('prepareTransactionRequest', () => {
         },
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
-        "maxFeePerGas": 30500000000n,
-        "maxPriorityFeePerGas": 18500000000n,
+        "maxFeePerGas": 13000000000n,
+        "maxPriorityFeePerGas": 1000000000n,
         "nonce": 375,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "type": "eip1559",
@@ -614,7 +706,7 @@ describe('prepareTransactionRequest', () => {
       }
     `)
 
-    const result4 = await prepareTransactionRequest(walletClient, {
+    const result4 = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       parameters: ['gas', 'fees', 'nonce', 'type'],
       to: targetAccount.address,
@@ -624,6 +716,7 @@ describe('prepareTransactionRequest', () => {
       {
         "account": {
           "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
           "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
           "signMessage": [Function],
           "signTransaction": [Function],
@@ -633,11 +726,57 @@ describe('prepareTransactionRequest', () => {
         },
         "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         "gas": 21000n,
-        "maxFeePerGas": 30500000000n,
-        "maxPriorityFeePerGas": 18500000000n,
+        "maxFeePerGas": 13000000000n,
+        "maxPriorityFeePerGas": 1000000000n,
         "nonce": 375,
         "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "type": "eip1559",
+        "value": 1000000000000000000n,
+      }
+    `)
+
+    const {
+      blobs: _blobs,
+      sidecars,
+      ...result5
+    } = await prepareTransactionRequest(client, {
+      account: privateKeyToAccount(sourceAccount.privateKey),
+      blobs: toBlobs({ data: '0x1234' }),
+      kzg,
+      maxFeePerBlobGas: parseGwei('20'),
+      parameters: ['sidecars'],
+      to: targetAccount.address,
+      value: parseEther('1'),
+    })
+    expect(
+      sidecars.map(({ blob: _blob, ...rest }) => rest),
+    ).toMatchInlineSnapshot(`
+      [
+        {
+          "commitment": "0xae5f688fc774ce26be308660c003c9c528a85410ce7f3138e37f424b7a31f61afaff45d74996ac5a5d83d061857b8006",
+          "proof": "0xb0bab7126f83bd4ad1ae36a51f64fdef1bd198174c1a355660bf462b98075546960d33101ae778128a7693a2b110d218",
+        },
+      ]
+    `)
+    expect(result5).toMatchInlineSnapshot(`
+      {
+        "account": {
+          "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "experimental_signAuthMessage": [Function],
+          "publicKey": "0x048318535b54105d4a7aae60c08fc45f9687181b4fdfc625bd1a753fa7397fed753547f11ca8696646f2f3acb08e31016afac23e630c5d11f59f61fef57b0d2aa5",
+          "signMessage": [Function],
+          "signTransaction": [Function],
+          "signTypedData": [Function],
+          "source": "privateKey",
+          "type": "local",
+        },
+        "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "kzg": {
+          "blobToKzgCommitment": [Function],
+          "computeBlobKzgProof": [Function],
+        },
+        "maxFeePerBlobGas": 20000000000n,
+        "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
         "value": 1000000000000000000n,
       }
     `)
@@ -646,12 +785,12 @@ describe('prepareTransactionRequest', () => {
   test('chain default priority fee', async () => {
     await setup()
 
-    const block = await getBlock.getBlock(publicClient)
+    const block = await getBlock.getBlock(client)
 
     // client chain
-    const client_1 = createWalletClient({
+    const client_1 = createClient({
       chain: {
-        ...anvilChain,
+        ...anvilMainnet.chain,
         fees: {
           defaultPriorityFee: () => parseGwei('69'),
         },
@@ -668,9 +807,9 @@ describe('prepareTransactionRequest', () => {
     )
 
     // client chain (async)
-    const client_2 = createWalletClient({
+    const client_2 = createClient({
       chain: {
-        ...anvilChain,
+        ...anvilMainnet.chain,
         fees: {
           defaultPriorityFee: async () => parseGwei('69'),
         },
@@ -687,9 +826,9 @@ describe('prepareTransactionRequest', () => {
     )
 
     // client chain (bigint)
-    const client_3 = createWalletClient({
+    const client_3 = createClient({
       chain: {
-        ...anvilChain,
+        ...anvilMainnet.chain,
         fees: {
           defaultPriorityFee: parseGwei('69'),
         },
@@ -706,10 +845,10 @@ describe('prepareTransactionRequest', () => {
     )
 
     // chain override (bigint)
-    const request_4 = await prepareTransactionRequest(walletClient, {
+    const request_4 = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       chain: {
-        ...anvilChain,
+        ...anvilMainnet.chain,
         fees: {
           defaultPriorityFee: () => parseGwei('69'),
         },
@@ -722,10 +861,10 @@ describe('prepareTransactionRequest', () => {
     )
 
     // chain override (async)
-    const request_5 = await prepareTransactionRequest(walletClient, {
+    const request_5 = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       chain: {
-        ...anvilChain,
+        ...anvilMainnet.chain,
         fees: {
           defaultPriorityFee: async () => parseGwei('69'),
         },
@@ -738,10 +877,10 @@ describe('prepareTransactionRequest', () => {
     )
 
     // chain override (bigint)
-    const request_6 = await prepareTransactionRequest(walletClient, {
+    const request_6 = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       chain: {
-        ...anvilChain,
+        ...anvilMainnet.chain,
         fees: {
           defaultPriorityFee: parseGwei('69'),
         },
@@ -754,10 +893,10 @@ describe('prepareTransactionRequest', () => {
     )
 
     // chain override (bigint zero base fee)
-    const request_7 = await prepareTransactionRequest(walletClient, {
+    const request_7 = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       chain: {
-        ...anvilChain,
+        ...anvilMainnet.chain,
         fees: {
           defaultPriorityFee: 0n,
         },
@@ -768,10 +907,10 @@ describe('prepareTransactionRequest', () => {
     expect(request_7.maxPriorityFeePerGas).toEqual(0n)
 
     // chain override (async zero base fee)
-    const request_8 = await prepareTransactionRequest(walletClient, {
+    const request_8 = await prepareTransactionRequest(client, {
       account: privateKeyToAccount(sourceAccount.privateKey),
       chain: {
-        ...anvilChain,
+        ...anvilMainnet.chain,
         fees: {
           defaultPriorityFee: async () => 0n,
         },

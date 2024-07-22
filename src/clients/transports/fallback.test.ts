@@ -117,7 +117,7 @@ describe('request', () => {
 
     let transport = fallback([http(server1.url), http(server3.url)])({
       chain: localhost,
-    })
+    }) as ReturnType<FallbackTransport>
     expect(await transport.request({ method: 'eth_blockNumber' })).toBe('0x1')
 
     // ensure `retryCount` on transport is adhered
@@ -496,6 +496,7 @@ describe('client', () => {
         "account": undefined,
         "batch": undefined,
         "cacheTime": 4000,
+        "ccipRead": undefined,
         "chain": undefined,
         "extend": [Function],
         "key": "base",

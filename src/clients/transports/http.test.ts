@@ -1,11 +1,11 @@
 import { assertType, describe, expect, test } from 'vitest'
 
-import { localHttpUrl } from '~test/src/constants.js'
 import { createHttpServer } from '~test/src/utils.js'
 import { localhost } from '../../chains/index.js'
 import { wait } from '../../utils/wait.js'
 
 import type { IncomingHttpHeaders } from 'http'
+import { anvilMainnet } from '../../../test/src/anvil.js'
 import { http, type HttpTransport } from './http.js'
 
 test('default', () => {
@@ -148,7 +148,7 @@ describe('request', () => {
         ...localhost,
         rpcUrls: {
           default: {
-            http: [localHttpUrl],
+            http: [anvilMainnet.rpcUrl.http],
           },
         },
       },
@@ -271,6 +271,46 @@ describe('request', () => {
     await server.close()
   })
 
+  test('behavior: onFetchRequest', async () => {
+    const server = await createHttpServer((_, res) => {
+      res.end(JSON.stringify({ result: '0x1' }))
+    })
+
+    const requests: Request[] = []
+    const transport = http(server.url, {
+      key: 'mock',
+      onFetchRequest(request) {
+        requests.push(request)
+      },
+    })({ chain: localhost })
+
+    await transport.request({ method: 'eth_blockNumber' })
+
+    expect(requests.length).toBe(1)
+
+    await server.close()
+  })
+
+  test('behavior: onFetchResponse', async () => {
+    const server = await createHttpServer((_, res) => {
+      res.end(JSON.stringify({ result: '0x1' }))
+    })
+
+    const responses: Response[] = []
+    const transport = http(server.url, {
+      key: 'mock',
+      onFetchResponse(response) {
+        responses.push(response)
+      },
+    })({ chain: localhost })
+
+    await transport.request({ method: 'eth_blockNumber' })
+
+    expect(responses.length).toBe(1)
+
+    await server.close()
+  })
+
   test('behavior: retryCount', async () => {
     let retryCount = -1
     const server = await createHttpServer((_req, res) => {
@@ -364,7 +404,7 @@ describe('request', () => {
   })
 
   test('errors: rpc error', async () => {
-    const transport = http(localHttpUrl, {
+    const transport = http(anvilMainnet.rpcUrl.http, {
       key: 'jsonRpc',
       name: 'JSON RPC',
     })({

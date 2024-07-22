@@ -1,8 +1,10 @@
-import { startProxy } from '@viem/anvil'
-
-import { forkBlockNumber, forkUrl } from './src/constants.js'
-import { forkBlockNumberOptimism, forkUrlOptimism } from './src/opStack.js'
-import { forkBlockNumberZkSync, forkUrlZkSync } from './src/zksync.js'
+import {
+  anvilMainnet,
+  anvilOptimism,
+  anvilOptimismSepolia,
+  anvilSepolia,
+  anvilZkSync,
+} from './src/anvil.js'
 
 export default async function () {
   if (process.env.SKIP_GLOBAL_SETUP) return
@@ -25,34 +27,20 @@ export default async function () {
   // We still need to remember to reset the anvil instance between test files. This is generally
   // handled in `setup.ts` but may require additional resetting (e.g. via `afterAll`), in case of
   // any custom per-test adjustments that persist beyond `anvil_reset`.
-  const shutdown_1 = await startProxy({
-    port: Number(process.env.VITE_ANVIL_PORT || '8545'),
-    options: {
-      forkUrl,
-      forkBlockNumber,
-      noMining: true,
-      startTimeout: 20_000,
-    },
-  })
-  const shutdown_2 = await startProxy({
-    port: Number(process.env.VITE_ANVIL_PORT_OPTIMISM || '8645'),
-    options: {
-      forkUrl: forkUrlOptimism,
-      forkBlockNumber: forkBlockNumberOptimism,
-      startTimeout: 20_000,
-    },
-  })
-  const shutdown_3 = await startProxy({
-    port: Number(process.env.VITE_ANVIL_PORT_ZKSYNC || '8745'),
-    options: {
-      forkUrl: forkUrlZkSync,
-      forkBlockNumber: forkBlockNumberZkSync,
-      startTimeout: 20_000,
-    },
-  })
+  const shutdownMainnet = await anvilMainnet.start()
+  const shutdownOptimism = await anvilOptimism.start()
+  const shutdownZkSync = await anvilZkSync.start()
+
+  // TODO(fault-proofs): remove when fault proofs deployed to mainnet.
+  const shutdownSepolia = await anvilSepolia.start()
+  // TODO(fault-proofs): remove when fault proofs deployed to mainnet.
+  const shutdownOptimismSepolia = await anvilOptimismSepolia.start()
+
   return () => {
-    shutdown_1()
-    shutdown_2()
-    shutdown_3()
+    shutdownMainnet()
+    shutdownOptimism()
+    shutdownZkSync()
+    shutdownSepolia()
+    shutdownOptimismSepolia()
   }
 }

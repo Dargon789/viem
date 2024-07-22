@@ -4,20 +4,32 @@ import pkg from '../src/package.json'
 import { sidebar } from './sidebar'
 
 export default defineConfig({
+  banner: {
+    backgroundColor: '#3a393b',
+    textColor: 'white',
+    content:
+      'Viem is participating in the Gitcoin Grants 20 round. Consider [supporting the project](https://explorer.gitcoin.co/#/round/42161/27/20). Thank you. 🙏',
+  },
   baseUrl: 'https://viem.sh',
   title: 'Viem',
   titleTemplate: '%s · Viem',
   description:
     'Build reliable Ethereum apps & libraries with lightweight, composable, & type-safe modules from viem.',
-  head: (
-    <>
-      <script
-        src="https://cdn.usefathom.com/script.js"
-        data-site="BYCJMNBD"
-        defer
-      />
-    </>
-  ),
+  editLink: {
+    pattern: 'https://github.com/wevm/viem/edit/main/site/pages/:path',
+    text: 'Suggest changes to this page',
+  },
+  head() {
+    return (
+      <>
+        <script
+          src="https://cdn.usefathom.com/script.js"
+          data-site="BYCJMNBD"
+          defer
+        />
+      </>
+    )
+  },
   ogImageUrl: {
     '/': '/og-image.png',
     '/docs':
@@ -76,6 +88,20 @@ export default defineConfig({
               'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/stripe-light.svg',
           },
         ],
+        [
+          {
+            name: 'PancakeSwap',
+            link: 'https://pancakeswap.finance/',
+            image:
+              'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/pancake-light.svg',
+          },
+          {
+            name: 'zkSync',
+            link: 'https://zksync.io',
+            image:
+              'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/zksync-light.svg',
+          },
+        ],
       ],
     },
     {
@@ -116,19 +142,13 @@ export default defineConfig({
               'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/dynamic-light.svg',
           },
           {
-            name: 'BitKeep',
-            link: 'https://bitkeep.com',
-            image:
-              'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/bitkeep-light.svg',
-          },
-        ],
-        [
-          {
             name: 'Privy',
             link: 'https://privy.io',
             image:
               'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/privy-light.svg',
           },
+        ],
+        [
           {
             name: 'Spruce',
             link: 'https://spruceid.com',
@@ -141,28 +161,20 @@ export default defineConfig({
             image:
               'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/rollup.id-light.svg',
           },
-        ],
-        [
-          {
-            name: 'PancakeSwap',
-            link: 'https://pancakeswap.finance',
-            image:
-              'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/pancake-light.svg',
-          },
           {
             name: 'Celo',
             link: 'https://celo.org',
             image:
               'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/celo-light.svg',
           },
+        ],
+        [
           {
             name: 'Rainbow',
             link: 'https://rainbow.me',
             image:
               'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/rainbow-light.svg',
           },
-        ],
-        [
           {
             name: 'Pimlico',
             link: 'https://pimlico.io',
@@ -175,19 +187,25 @@ export default defineConfig({
             image:
               'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/zora-light.svg',
           },
+        ],
+        [
           {
             name: 'Lattice',
             link: 'https://lattice.xyz',
             image:
               'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/lattice-light.svg',
           },
-        ],
-        [
           {
             name: 'Supa',
             link: 'https://twitter.com/supafinance',
             image:
               'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/supa-light.svg',
+          },
+          {
+            name: 'Syndicate',
+            link: 'https://syndicate.io',
+            image:
+              'https://raw.githubusercontent.com/wevm/.github/main/content/sponsors/syndicate-light.svg',
           },
         ],
       ],
@@ -211,6 +229,10 @@ export default defineConfig({
         {
           text: 'zkSync',
           link: '/zksync',
+        },
+        {
+          text: 'Experimental',
+          link: '/experimental',
         },
       ],
     },
